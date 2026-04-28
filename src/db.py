@@ -52,6 +52,43 @@ def load_subjects() -> pd.DataFrame:
         return pd.read_sql_query(query, con)
 
 
+def load_articles_enriched() -> pd.DataFrame:
+    """
+    Like load_articles() but appends author keywords and WoS KeywordPlus
+    terms to the abstract text, giving the model richer signals.
+    """
+    query = """
+        SELECT
+            ar.AcademicRecordId,
+            ar.PublicationId,
+            ara.AbstractText
+                || ' ' || COALESCE(kw.Keywords,   '')
+                || ' ' || COALESCE(kp.KeywordsPlus, '') AS AbstractText,
+            p.Name AS PublicationName
+        FROM AcademicRecord ar
+        JOIN AcademicRecordAbstract ara ON ar.AcademicRecordId = ara.AcademicRecordId
+        JOIN Publication p ON ar.PublicationId = p.PublicationId
+        LEFT JOIN (
+            SELECT ark.AcademicRecordId,
+                   GROUP_CONCAT(ak.Name, ' ') AS Keywords
+            FROM AcademicRecordKeyword ark
+            JOIN AcademicKeyword ak ON ark.AcademicKeywordId = ak.AcademicKeywordId
+            GROUP BY ark.AcademicRecordId
+        ) kw ON ar.AcademicRecordId = kw.AcademicRecordId
+        LEFT JOIN (
+            SELECT arkp.AcademicRecordId,
+                   GROUP_CONCAT(akp.Name, ' ') AS KeywordsPlus
+            FROM AcademicRecordKeywordPlus arkp
+            JOIN AcademicKeywordPlus akp ON arkp.AcademicKeywordPlusId = akp.AcademicKeywordPlusId
+            GROUP BY arkp.AcademicRecordId
+        ) kp ON ar.AcademicRecordId = kp.AcademicRecordId
+        WHERE ara.AbstractText IS NOT NULL
+          AND TRIM(ara.AbstractText) != ''
+    """
+    with get_connection() as con:
+        return pd.read_sql_query(query, con)
+
+
 def load_publications() -> pd.DataFrame:
     """Returns all journals with their article counts."""
     query = """
