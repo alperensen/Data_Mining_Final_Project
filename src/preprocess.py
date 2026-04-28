@@ -7,7 +7,14 @@ nltk.download("punkt", quiet=True)
 
 from nltk.corpus import stopwords
 
-STOPWORDS = set(stopwords.words("english"))
+STOPWORDS = set(stopwords.words("english")) | {
+    # copyright boilerplate that appears in abstract text
+    "elsevier", "rights", "reserved", "copyright", "springer",
+    "wiley", "ieee", "acm", "published",
+    # generic CS-paper filler with no discriminative value
+    "paper", "proposed", "present", "propose", "show", "shown",
+    "study", "also", "two", "used", "using", "based", "new",
+}
 
 
 def strip_html(text: str) -> str:
