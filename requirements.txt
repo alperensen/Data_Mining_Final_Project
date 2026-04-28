@@ -1,0 +1,10 @@
+pandas
+numpy
+scikit-learn
+nltk
+beautifulsoup4
+lxml
+matplotlib
+seaborn
+jupyter
+ipykernel
